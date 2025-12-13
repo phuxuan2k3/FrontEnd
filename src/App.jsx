@@ -1,310 +1,325 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
-import { client } from "./lib/appwrite";
-import { AppwriteException } from "appwrite";
-import AppwriteSvg from "../public/appwrite.svg";
-import ReactSvg from "../public/react.svg";
+
+const profileImage = "https://scontent.fsgn2-4.fna.fbcdn.net/v/t39.30808-6/573056958_2067913047079250_1254673068244465095_n.jpg?_nc_cat=101&ccb=1-7&_nc_sid=6ee11a&_nc_ohc=oKgiZ5U2NPMQ7kNvwEsBqAg&_nc_oc=AdktugKFiUk1p3TP8swmxcfxTSrrlUp1CmrPtXI9t343pO11ulDIV42YZHyMLJQNJkI&_nc_zt=23&_nc_ht=scontent.fsgn2-4.fna&_nc_gid=3Q-rSBwW0338E-Lmm9dnCw&oh=00_AflhMImj7rC8MsPLwsiFh7Sj_ktRKpgTh1aBsHNCfWrB9g&oe=694249EC";
+
+const skills = [
+  "React", "JavaScript", "TypeScript", "Node.js", "Python", "HTML/CSS",
+  "Tailwind CSS", "Git", "REST APIs", "MongoDB", "PostgreSQL", "AWS"
+];
+
+const experience = [
+  {
+    company: "Company Name",
+    role: "Senior Software Engineer",
+    period: "2022 - Present",
+    description: "Led development of scalable web applications using modern technologies. Collaborated with cross-functional teams to deliver high-quality software solutions."
+  },
+  {
+    company: "Previous Company",
+    role: "Software Engineer",
+    period: "2020 - 2022",
+    description: "Developed and maintained web applications. Implemented new features and optimized performance. Mentored junior developers."
+  },
+  {
+    company: "Another Company",
+    role: "Junior Developer",
+    period: "2018 - 2020",
+    description: "Built responsive web interfaces and contributed to backend development. Participated in code reviews and agile processes."
+  }
+];
+
+const education = [
+  {
+    institution: "University Name",
+    degree: "Bachelor of Science in Computer Science",
+    period: "2014 - 2018",
+    description: "Graduated with honors. Focused on software engineering and web development."
+  }
+];
+
+const contactLinks = [
+  { name: "LinkedIn", url: "#", icon: "💼" },
+  { name: "GitHub", url: "#", icon: "💻" },
+  { name: "Email", url: "mailto:your.email@example.com", icon: "✉️" },
+  { name: "Twitter", url: "#", icon: "🐦" }
+];
 
 function App() {
-  const [detailHeight, setDetailHeight] = useState(55);
-  const [logs, setLogs] = useState([]);
-  const [status, setStatus] = useState("idle");
-  const [showLogs, setShowLogs] = useState(false);
-
-  const detailsRef = useRef(null);
-
-  const updateHeight = useCallback(() => {
-    if (detailsRef.current) {
-      setDetailHeight(detailsRef.current.clientHeight);
-    }
-  }, [logs, showLogs]);
+  const [activeSection, setActiveSection] = useState("hero");
+  const [isScrolled, setIsScrolled] = useState(false);
+  const sectionsRef = useRef({});
 
   useEffect(() => {
-    updateHeight();
-    window.addEventListener("resize", updateHeight);
-    return () => window.removeEventListener("resize", updateHeight);
-  }, [updateHeight]);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+      
+      const sections = ["hero", "about", "skills", "experience", "education", "contact"];
+      const scrollPosition = window.scrollY + 200;
 
-  useEffect(() => {
-    if (!detailsRef.current) return;
-    detailsRef.current.addEventListener("toggle", updateHeight);
-
-    return () => {
-      if (!detailsRef.current) return;
-      detailsRef.current.removeEventListener("toggle", updateHeight);
+      for (const section of sections) {
+        const element = sectionsRef.current[section];
+        if (element) {
+          const { offsetTop, offsetHeight } = element;
+          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
+            setActiveSection(section);
+            break;
+          }
+        }
+      }
     };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  async function sendPing() {
-    if (status === "loading") return;
-    setStatus("loading");
-    try {
-      const result = await client.ping();
-      const log = {
-        date: new Date(),
-        method: "GET",
-        path: "/v1/ping",
-        status: 200,
-        response: JSON.stringify(result),
-      };
-      setLogs((prevLogs) => [log, ...prevLogs]);
-      setStatus("success");
-    } catch (err) {
-      const log = {
-        date: new Date(),
-        method: "GET",
-        path: "/v1/ping",
-        status: err instanceof AppwriteException ? err.code : 500,
-        response:
-          err instanceof AppwriteException
-            ? err.message
-            : "Something went wrong",
-      };
-      setLogs((prevLogs) => [log, ...prevLogs]);
-      setStatus("error");
+  const scrollToSection = (sectionId) => {
+    const element = sectionsRef.current[sectionId];
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    setShowLogs(true);
-  }
+  };
 
   return (
-    <main
-      className="checker-background flex flex-col items-center p-5"
-      style={{ marginBottom: `${detailHeight}px` }}
-    >
-      <div className="mt-25 flex w-full max-w-[40em] items-center justify-center lg:mt-34">
-        <div className="rounded-[25%] border border-[#19191C0A] bg-[#F9F9FA] p-3 shadow-[0px_9.36px_9.36px_0px_hsla(0,0%,0%,0.04)]">
-          <div className="rounded-[25%] border border-[#FAFAFB] bg-white p-5 shadow-[0px_2px_12px_0px_hsla(0,0%,0%,0.03)] lg:p-9">
-            <img
-              alt={"React logo"}
-              src={ReactSvg}
-              className="h-14 w-14"
-              width={56}
-              height={56}
-            />
-          </div>
-        </div>
-        <div
-          className={`flex w-38 items-center transition-opacity duration-2500 ${status === "success" ? "opacity-100" : "opacity-0"}`}
-        >
-          <div className="to-[rgba(253, 54, 110, 0.15)] h-[1px] flex-1 bg-gradient-to-l from-[#f02e65]"></div>
-          <div className="icon-check flex h-5 w-5 items-center justify-center rounded-full border border-[#FD366E52] bg-[#FD366E14] text-[#FD366E]"></div>
-          <div className="to-[rgba(253, 54, 110, 0.15)] h-[1px] flex-1 bg-gradient-to-r from-[#f02e65]"></div>
-        </div>
-        <div className="rounded-[25%] border border-[#19191C0A] bg-[#F9F9FA] p-3 shadow-[0px_9.36px_9.36px_0px_hsla(0,0%,0%,0.04)]">
-          <div className="rounded-[25%] border border-[#FAFAFB] bg-white p-5 shadow-[0px_2px_12px_0px_hsla(0,0%,0%,0.03)] lg:p-9">
-            <img
-              alt={"Appwrite logo"}
-              src={AppwriteSvg}
-              className="h-14 w-14"
-              width={56}
-              height={56}
-            />
-          </div>
-        </div>
-      </div>
-
-      <section className="mt-12 flex h-52 flex-col items-center">
-        {status === "loading" ? (
-          <div className="flex flex-row gap-4">
-            <div role="status">
-              <svg
-                aria-hidden="true"
-                className="h-5 w-5 animate-spin fill-[#FD366E] text-gray-200 dark:text-gray-600"
-                viewBox="0 0 100 101"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                  fill="currentColor"
-                />
-                <path
-                  d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                  fill="currentFill"
-                />
-              </svg>
-              <span className="sr-only">Loading...</span>
+    <div className="luxury-profile">
+      {/* Navigation */}
+      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled ? "bg-[#0A0A0A]/95 backdrop-blur-md border-b border-gold/20" : "bg-transparent"
+      }`}>
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="text-2xl font-bold bg-gradient-to-r from-gold to-gold-light bg-clip-text text-transparent">
+              Portfolio
             </div>
-            <span>Waiting for connection...</span>
+            <div className="hidden md:flex gap-8">
+              {["About", "Skills", "Experience", "Education", "Contact"].map((item) => (
+                <button
+                  key={item}
+                  onClick={() => scrollToSection(item.toLowerCase())}
+                  className={`text-sm font-medium transition-all duration-300 hover:text-gold ${
+                    activeSection === item.toLowerCase() ? "text-gold" : "text-gray-300"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </div>
-        ) : status === "success" ? (
-          <h1 className="font-[Poppins] text-2xl font-light text-[#2D2D31]">
-            Congratulations!
-          </h1>
-        ) : (
-          <h1 className="font-[Poppins] text-2xl font-light text-[#2D2D31]">
-            Check connection
-          </h1>
-        )}
+        </div>
+      </nav>
 
-        <p className="mt-2 mb-8">
-          {status === "success" ? (
-            <span>You connected your app successfully.</span>
-          ) : status === "error" || status === "idle" ? (
-            <span>Send a ping to verify the connection</span>
-          ) : null}
-        </p>
+      {/* Hero Section */}
+      <section
+        ref={(el) => (sectionsRef.current.hero = el)}
+        id="hero"
+        className="min-h-screen flex items-center justify-center relative overflow-hidden"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0A0A0A] via-[#1A1A1A] to-[#0A0A0A]"></div>
+        <div className="absolute inset-0 opacity-20">
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gold/10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gold/10 rounded-full blur-3xl"></div>
+        </div>
+        
+        <div className="relative z-10 text-center px-6 max-w-4xl mx-auto fade-in">
+          <div className="mb-8 inline-block">
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-r from-gold to-gold-light rounded-full blur-xl opacity-50"></div>
+              <img
+                src={profileImage}
+                alt="Profile"
+                className="relative w-48 h-48 rounded-full object-cover border-4 border-gold/30 shadow-2xl mx-auto"
+              />
+            </div>
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold mb-4 bg-gradient-to-r from-gold via-gold-light to-gold bg-clip-text text-transparent">
+            Nguyễn Phạm Phú Xuân
+          </h1>
+          <p className="text-2xl md:text-3xl text-gray-300 mb-6 font-light">
+            Professional Title / Role
+          </p>
+          <p className="text-lg text-gray-400 mb-8 max-w-2xl mx-auto">
+            Passionate developer crafting elegant solutions with modern technologies
+          </p>
+          
+          <div className="flex gap-4 justify-center flex-wrap">
+            <button
+              onClick={() => scrollToSection("contact")}
+              className="luxury-button px-8 py-3 bg-gradient-to-r from-gold to-gold-light text-[#0A0A0A] font-semibold rounded-lg hover:shadow-gold-lg transition-all duration-300"
+            >
+              Get In Touch
+            </button>
+            <button
+              onClick={() => scrollToSection("about")}
+              className="luxury-button-outline px-8 py-3 border-2 border-gold text-gold font-semibold rounded-lg hover:bg-gold/10 transition-all duration-300"
+            >
+              Learn More
+            </button>
+          </div>
+        </div>
 
-        <button
-          onClick={sendPing}
-          className={`cursor-pointer rounded-md bg-[#FD366E] px-2.5 py-1.5 ${status === "loading" ? "hidden" : "visible"}`}
-        >
-          <span className="text-white">Send a ping</span>
-        </button>
+        <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+          <div className="w-6 h-10 border-2 border-gold/50 rounded-full flex justify-center">
+            <div className="w-1 h-3 bg-gold rounded-full mt-2"></div>
+          </div>
+        </div>
       </section>
 
-      <div className="grid grid-rows-3 gap-7 lg:grid-cols-3 lg:grid-rows-none">
-        <div className="flex h-full w-72 flex-col gap-2 rounded-md border border-[#EDEDF0] bg-white p-4">
-          <h2 className="text-xl font-light text-[#2D2D31]">Edit your app</h2>
-          <p>
-            Edit{" "}
-            <code className="rounded-sm bg-[#EDEDF0] p-1">app/page.js</code> to
-            get started with building your app.
-          </p>
+      {/* About Section */}
+      <section
+        ref={(el) => (sectionsRef.current.about = el)}
+        id="about"
+        className="py-24 px-6 relative"
+      >
+        <div className="max-w-4xl mx-auto">
+          <h2 className="section-title text-center mb-12">About Me</h2>
+          <div className="luxury-card p-8 md:p-12">
+            <p className="text-lg text-gray-300 leading-relaxed mb-6">
+              Welcome to my portfolio. I am a passionate software engineer with a deep love for creating
+              elegant and efficient solutions. With years of experience in modern web technologies, I specialize
+              in building scalable applications that deliver exceptional user experiences.
+            </p>
+            <p className="text-lg text-gray-300 leading-relaxed">
+              My approach combines technical excellence with creative problem-solving, always striving to write
+              clean, maintainable code while pushing the boundaries of what's possible. I believe in continuous
+              learning and staying updated with the latest industry trends and best practices.
+            </p>
+          </div>
         </div>
-        <a
-          href="https://cloud.appwrite.io"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="flex h-full w-72 flex-col gap-2 rounded-md border border-[#EDEDF0] bg-white p-4">
-            <div className="flex flex-row items-center justify-between">
-              <h2 className="text-xl font-light text-[#2D2D31]">
-                Go to console
-              </h2>
-              <span className="icon-arrow-right text-[#D8D8DB]"></span>
-            </div>
-            <p>
-              Navigate to the console to control and oversee the Appwrite
-              services.
-            </p>
-          </div>
-        </a>
+      </section>
 
-        <a
-          href="https://appwrite.io/docs"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div className="flex h-full w-72 flex-col gap-2 rounded-md border border-[#EDEDF0] bg-white p-4">
-            <div className="flex flex-row items-center justify-between">
-              <h2 className="text-xl font-light text-[#2D2D31]">
-                Explore docs
-              </h2>
-              <span className="icon-arrow-right text-[#D8D8DB]"></span>
-            </div>
-            <p>
-              Discover the full power of Appwrite by diving into our
-              documentation.
-            </p>
+      {/* Skills Section */}
+      <section
+        ref={(el) => (sectionsRef.current.skills = el)}
+        id="skills"
+        className="py-24 px-6 relative bg-[#0F0F0F]"
+      >
+        <div className="max-w-6xl mx-auto">
+          <h2 className="section-title text-center mb-12">Skills & Technologies</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {skills.map((skill, index) => (
+              <div
+                key={index}
+                className="luxury-card skill-card p-6 text-center group cursor-pointer"
+              >
+                <div className="text-3xl mb-2 group-hover:scale-110 transition-transform duration-300">
+                  {skill === "React" && "⚛️"}
+                  {skill === "JavaScript" && "📜"}
+                  {skill === "TypeScript" && "📘"}
+                  {skill === "Node.js" && "🟢"}
+                  {skill === "Python" && "🐍"}
+                  {skill === "HTML/CSS" && "🎨"}
+                  {skill === "Tailwind CSS" && "💨"}
+                  {skill === "Git" && "🔀"}
+                  {skill === "REST APIs" && "🌐"}
+                  {skill === "MongoDB" && "🍃"}
+                  {skill === "PostgreSQL" && "🐘"}
+                  {skill === "AWS" && "☁️"}
+                  {!["React", "JavaScript", "TypeScript", "Node.js", "Python", "HTML/CSS", "Tailwind CSS", "Git", "REST APIs", "MongoDB", "PostgreSQL", "AWS"].includes(skill) && "💻"}
+                </div>
+                <h3 className="text-gold font-semibold group-hover:text-gold-light transition-colors">
+                  {skill}
+                </h3>
+              </div>
+            ))}
           </div>
-        </a>
-      </div>
+        </div>
+      </section>
 
-      <aside className="fixed bottom-0 flex w-full cursor-pointer border-t border-[#EDEDF0] bg-white">
-        <details open={showLogs} ref={detailsRef} className={"w-full"}>
-          <summary className="flex w-full flex-row justify-between p-4 marker:content-none">
-            <div className="flex gap-2">
-              <span className="font-semibold">Logs</span>
-              {logs.length > 0 && (
-                <div className="flex items-center rounded-md bg-[#E6E6E6] px-2">
-                  <span className="font-semibold">{logs.length}</span>
+      {/* Experience Section */}
+      <section
+        ref={(el) => (sectionsRef.current.experience = el)}
+        id="experience"
+        className="py-24 px-6 relative"
+      >
+        <div className="max-w-4xl mx-auto">
+          <h2 className="section-title text-center mb-12">Work Experience</h2>
+          <div className="space-y-8">
+            {experience.map((exp, index) => (
+              <div key={index} className="luxury-card p-8 relative">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
+                  <div>
+                    <h3 className="text-2xl font-bold text-gold mb-2">{exp.role}</h3>
+                    <p className="text-xl text-gray-300 mb-2">{exp.company}</p>
+                  </div>
+                  <span className="text-gold/80 font-medium">{exp.period}</span>
                 </div>
-              )}
-            </div>
-            <div className="icon">
-              <span className="icon-cheveron-down" aria-hidden="true"></span>
-            </div>
-          </summary>
-          <div className="flex w-full flex-col lg:flex-row">
-            <div className="flex flex-col border-r border-[#EDEDF0]">
-              <div className="border-y border-[#EDEDF0] bg-[#FAFAFB] px-4 py-2 text-[#97979B]">
-                Project
+                <p className="text-gray-400 leading-relaxed">{exp.description}</p>
+                {index < experience.length - 1 && (
+                  <div className="absolute -bottom-4 left-1/2 transform -translate-x-1/2 w-0.5 h-8 bg-gradient-to-b from-gold/50 to-transparent"></div>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-4 p-4">
-                <div className="flex flex-col">
-                  <span className="text-[#97979B]">Endpoint</span>
-                  <span className="truncate">
-                    {import.meta.env.VITE_APPWRITE_ENDPOINT}
-                  </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Education Section */}
+      <section
+        ref={(el) => (sectionsRef.current.education = el)}
+        id="education"
+        className="py-24 px-6 relative bg-[#0F0F0F]"
+      >
+        <div className="max-w-4xl mx-auto">
+          <h2 className="section-title text-center mb-12">Education</h2>
+          <div className="space-y-8">
+            {education.map((edu, index) => (
+              <div key={index} className="luxury-card p-8">
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4">
+                  <div>
+                    <h3 className="text-2xl font-bold text-gold mb-2">{edu.degree}</h3>
+                    <p className="text-xl text-gray-300 mb-2">{edu.institution}</p>
+                  </div>
+                  <span className="text-gold/80 font-medium">{edu.period}</span>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-[#97979B]">Project-ID</span>
-                  <span className="truncate">
-                    {import.meta.env.VITE_APPWRITE_PROJECT_ID}
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[#97979B]">Project name</span>
-                  <span className="truncate">
-                    {import.meta.env.VITE_APPWRITE_PROJECT_NAME}
-                  </span>
-                </div>
+                <p className="text-gray-400 leading-relaxed">{edu.description}</p>
               </div>
-            </div>
-            <div className="flex-grow">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-y border-[#EDEDF0] bg-[#FAFAFB] text-[#97979B]">
-                    {logs.length > 0 ? (
-                      <>
-                        <td className="w-52 py-2 pl-4">Date</td>
-                        <td>Status</td>
-                        <td>Method</td>
-                        <td className="hidden lg:table-cell">Path</td>
-                        <td className="hidden lg:table-cell">Response</td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="py-2 pl-4">Logs</td>
-                      </>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.length > 0 ? (
-                    logs.map((log) => (
-                      <tr>
-                        <td className="py-2 pl-4 font-[Fira_Code]">
-                          {log.date.toLocaleString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </td>
-                        <td>
-                          {log.status > 400 ? (
-                            <div className="w-fit rounded-sm bg-[#FF453A3D] px-1 text-[#B31212]">
-                              {log.status}
-                            </div>
-                          ) : (
-                            <div className="w-fit rounded-sm bg-[#10B9813D] px-1 text-[#0A714F]">
-                              {log.status}
-                            </div>
-                          )}
-                        </td>
-                        <td>{log.method}</td>
-                        <td className="hidden lg:table-cell">{log.path}</td>
-                        <td className="hidden font-[Fira_Code] lg:table-cell">
-                          {log.response}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td className="py-2 pl-4 font-[Fira_Code]">
-                        There are no logs to show
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section
+        ref={(el) => (sectionsRef.current.contact = el)}
+        id="contact"
+        className="py-24 px-6 relative"
+      >
+        <div className="max-w-4xl mx-auto">
+          <h2 className="section-title text-center mb-12">Get In Touch</h2>
+          <div className="luxury-card p-8 md:p-12">
+            <p className="text-center text-lg text-gray-300 mb-8">
+              I'm always open to discussing new projects, creative ideas, or opportunities to be part of your visions.
+            </p>
+            <div className="flex flex-wrap justify-center gap-6">
+              {contactLinks.map((link, index) => (
+                <a
+                  key={index}
+                  href={link.url}
+                  target={link.url !== "#" ? "_blank" : undefined}
+                  rel={link.url !== "#" ? "noopener noreferrer" : undefined}
+                  className="luxury-card contact-link p-6 min-w-[120px] text-center group hover:scale-105 transition-all duration-300"
+                >
+                  <div className="text-4xl mb-2 group-hover:scale-110 transition-transform">
+                    {link.icon}
+                  </div>
+                  <p className="text-gold font-semibold group-hover:text-gold-light transition-colors">
+                    {link.name}
+                  </p>
+                </a>
+              ))}
             </div>
           </div>
-        </details>
-      </aside>
-    </main>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 px-6 border-t border-gold/20 bg-[#0A0A0A]">
+        <div className="max-w-6xl mx-auto text-center text-gray-400">
+          <p>&copy; {new Date().getFullYear()} Personal Profile. Crafted with elegance.</p>
+        </div>
+      </footer>
+    </div>
   );
 }
 
